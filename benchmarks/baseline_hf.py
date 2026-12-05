@@ -100,7 +100,8 @@ def main() -> None:
     tokenizer.pad_token = tokenizer.eos_token  # GPT-2 has no pad token
     tokenizer.padding_side = "left"  # required for decoder-only batched generation
 
-    """padding is left because GPT 2 is decoder only model and decoder only models generate the next token at last position of the input sequence, so we need to pad on the left side to ensure that the input sequence is aligned correctly for generation.
+    """padding is left because GPT 2 is decoder only model and decoder only models generate the next token at last position of the input sequence, 
+    so we need to pad on the left side to ensure that the input sequence is aligned correctly for generation.
     Padding on the left side ensures that the model sees the most recent tokens first, which is important for generating coherent and contextually relevant output. If we were to pad on the right side,
     the last position would be a pad token so the model would continue from padding. Left padding keeps the real last prompt token at the end, where generation happens."""
 
@@ -111,11 +112,16 @@ def main() -> None:
     # short request generates while waiting for the longest one are wasted work, not counted.
     useful_tokens = sum(n for _, n in workload)
 
-    """with this loop we run the benchmark for different batch sizes (1, 8, 16) and print the output tokens/sec per batch size, counting only tokens before EOS (EOS is the end-of-sequence token). We first split the workload into chunks of the specified batch size, then we run a warm-up batch to ensure that any initial overhead is not counted in the timing. We then measure the time taken to process all chunks and calculate the useful tokens per second based on the total number of useful tokens and the elapsed time."""
+    """with this loop we run the benchmark for different batch sizes (1, 8, 16) and print the output tokens/sec per batch size, 
+    counting only tokens before EOS (EOS is the end-of-sequence token). We first split the workload into chunks of the specified batch size, 
+    then we run a warm-up batch to ensure that any initial overhead is not counted in the timing. 
+    We then measure the time taken to process all chunks and calculate the useful tokens per second based on the total number of useful tokens and the elapsed time."""
 
     for batch_size in BATCH_SIZES:
 
-        """this line splits the workload into chunks of the specified batch size. It creates a list of sublists, where each sublist contains a number of (prompt, output_len) pairs equal to the batch size. This allows us to process the workload in manageable batches for benchmarking."""
+        """this line splits the workload into chunks of the specified batch size. 
+        It creates a list of sublists, where each sublist contains a number of (prompt, output_len) pairs equal to the batch size. 
+        This allows us to process the workload in manageable batches for benchmarking."""
 
         chunks = [
             workload[i : i + batch_size] for i in range(0, len(workload), batch_size)
@@ -124,7 +130,9 @@ def main() -> None:
         run_batch(model, tokenizer, device, chunks[0])  # warm-up, result discarded
         sync(device)
 
-        """the time here is being calculated using time.perf_counter() which returns the value of a performance counter, a clock with the highest available resolution to measure a short duration. We start the timer before running the batches and stop it after all batches have been processed. The elapsed time is then calculated by subtracting the start time from the current time after processing all batches."""
+        """the time here is being calculated using time.perf_counter() which returns the value of a performance counter, a clock with the highest available resolution to measure a short duration.
+        We start the timer before running the batches and stop it after all batches have been processed.
+        The elapsed time is then calculated by subtracting the start time from the current time after processing all batches."""
 
         start = time.perf_counter()
         for chunk in chunks:
@@ -132,7 +140,9 @@ def main() -> None:
         sync(device)
         elapsed = time.perf_counter() - start
 
-        """ we are printing the batch size, elapsed time, and useful tokens per second for each batch size. The useful tokens per second is calculated by dividing the total number of useful tokens by the elapsed time. This gives us an idea of how efficiently the model can generate tokens for different batch sizes."""
+        """ we are printing the batch size, elapsed time, and useful tokens per second for each batch size. 
+        The useful tokens per second is calculated by dividing the total number of useful tokens by the elapsed time.
+        This gives us an idea of how efficiently the model can generate tokens for different batch sizes."""
 
         print(
             f"batch_size={batch_size:2d}  time={elapsed:6.2f}s  "
